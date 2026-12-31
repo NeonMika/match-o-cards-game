@@ -1,0 +1,42 @@
+# Runs in the public repository match-o-cards-game, not in this one.
+# tools/publish-web.sh copies it there with every build. It joins the parts of
+# the .pck and publishes the site on GitHub Pages.
+name: Deploy
+
+on:
+  push:
+    branches: [build]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never interrupt a running deployment
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Join the parts of the .pck
+        run: |
+          cat site/index.pck.part-* > site/index.pck
+          rm site/index.pck.part-*
+          (cd site && sha256sum --check ../index.pck.sha256)
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
